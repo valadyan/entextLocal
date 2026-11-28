@@ -19,7 +19,10 @@ from .storage import (
     write_word_table,
 )
 from .theme import DARK, LIGHT
-from .translations import TranslationManager
+from .translations import (
+    TranslationManager,
+    resource_path
+)
 from .windowing import set_titlebar_color
 
 from .waiting_window import WaitingWindow 
@@ -200,7 +203,7 @@ class App(tk.Tk):
             sashrelief=tk.FLAT, bd=0, opaqueresize=True,
         )
         self.paned.pack(
-            fill=tk.BOTH, expand=True, padx=self._px(12), pady=(0, self._px(6))
+            fill=tk.BOTH, expand=True, padx=self._px(12), pady=self._px(6)
         )
         self._build_source_panel()
         self._build_vocabulary_panel()
@@ -999,12 +1002,11 @@ class App(tk.Tk):
             return
 
         # --- Loading window ---------------------------------------------------
-
         waiting = WaitingWindow(
             self,
             title="Processing",
             message=self._tr("Loading {name}...", name=os.path.basename(path)),
-            # gif_path="anim2.gif"   # <-- path to your GIF 
+            #gif_path=resource_path("anim2.gif")   # <-- path to your GIF 
         )
 
         result = {"text": None, "error": None}
@@ -1108,7 +1110,8 @@ class App(tk.Tk):
                 parent=self,
             )
             return
-        self.library.merge_counts(counts, learned=self.current_tab == "learned")
+        learned = self.current_tab == "learned"
+        self.library.merge_counts(counts, learned=learned, keep_existing=learned)
         self._refresh()
         self.status_var.set(self._tr(
             "Imported {count} words into the active tab.", count=len(counts)
@@ -1134,7 +1137,7 @@ class App(tk.Tk):
         if not path:
             return
         try:
-            write_word_table(path, entries, self.translator.translations)
+            write_word_table(path, [word for word, _ in entries])
         except OSError as error:
             messagebox.showerror(
                 self._tr("Export CSV"),

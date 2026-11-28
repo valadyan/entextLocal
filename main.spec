@@ -11,6 +11,7 @@ a = Analysis(
         [('dicts', 'dicts')]
         + collect_data_files('lemminflect')
         + collect_data_files('simplemma')
+        + [('anim2.gif', '.')]
     ),
     hiddenimports=['numpy.core.multiarray'],
     hookspath=[],

@@ -90,9 +90,9 @@ def read_word_table(path):
     return counts
 
 
-def write_word_table(path, entries, translations):
+def write_word_table(path, words):
     with open(path, "w", encoding="utf-8-sig", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(["word", "occurrences", "translate"])
-        for word, count in entries:
-            writer.writerow([word, count, translations.get(word, "")])
+        writer.writerow(["word"])
+        for word in words:
+            writer.writerow([word])

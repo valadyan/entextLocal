@@ -70,10 +70,11 @@ Lookup first tries the exact headword and then dictionary-validated lemmas for s
 
 ### CSV import and export
 
-- Export writes the active tab, regardless of the current filter.
-- CSV files use UTF-8 with a BOM and the header `word,occurrences,translate`.
+- Export writes the words of the active tab, regardless of the current filter.
+- CSV files use UTF-8 with a BOM and the header `word`.
 - Import reads words and counts but ignores translation columns.
-- For duplicate or existing words, the larger count is retained.
+- Importing into **Learned** marks the words learned and keeps the counts already collected from the source text for words already in the vocabulary.
+- Importing into **To learn** merges the words with the existing vocabulary, keeping the larger count for duplicate or existing words.
 - Imported words receive the learned status associated with the active tab.
 
 ### Supported document formats

@@ -26,12 +26,13 @@ class WordLibrary:
         self.learned = previous_learned.intersection(self.counts)
         return len(self.counts)
 
-    def merge_counts(self, counts, learned=False):
+    def merge_counts(self, counts, learned=False, keep_existing=False):
         for word, count in counts.items():
             word = str(word).strip().lower()
             if not word:
                 continue
-            self.counts[word] = max(self.counts.get(word, 0), count)
+            if not (keep_existing and word in self.counts):
+                self.counts[word] = max(self.counts.get(word, 0), count)
             if learned:
                 self.learned.add(word)
             else:
