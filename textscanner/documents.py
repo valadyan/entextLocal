@@ -11,8 +11,9 @@ from striprtf.striprtf import rtf_to_text
 from .localization import tr
 
 
-WORD_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
-WORD_CHAR_RE = re.compile(r"(?:[^\W_]|-)")
+TOKEN_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
+DIGIT_RE = re.compile(r"\d")
+WORD_CHAR_RE = re.compile(r"(?:[^\W\d_]|-)")
 
 FILE_TYPES = [
     (
@@ -32,7 +33,12 @@ FILE_TYPES = [
 
 
 def extract_words(text):
-    return [match.group(0).lower() for match in WORD_RE.finditer(text)]
+    words = []
+    for match in TOKEN_RE.finditer(text):
+        token = match.group(0)
+        if not DIGIT_RE.search(token):
+            words.append(token.lower())
+    return words
 
 
 def _read_text_bytes(path):
