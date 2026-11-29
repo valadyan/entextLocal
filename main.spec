@@ -12,7 +12,7 @@ a = Analysis(
         + collect_data_files('lemminflect')
         + collect_data_files('simplemma')
     ),
-    hiddenimports=['numpy.core.multiarray'],
+    hiddenimports=['numpy.core.multiarray', 'pyttsx3.drivers', 'pyttsx3.drivers.sapi5'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

@@ -29,7 +29,9 @@ The application runs entirely on your computer. It has no network service, telem
 - Sort and filter vocabulary by word, frequency, or translation.
 - Click a word to highlight its occurrences in the source text.
 - Open complete dictionary entries for translated words.
+- Click the speaker icon at the start of a row to hear the word pronounced aloud.
 - Mark words as learned or return them to the learning list.
+- Restrict the **To learn** list to a selected passage with the range slider beside the source text.
 - Import and export CSV vocabulary tables.
 - Switch between English and Russian interfaces with the **RU/EN** button.
 - Use light and dark themes and adjustable interface zoom.
@@ -67,6 +69,14 @@ The dictionary dropdown at the top controls translation lookup. It is separate f
 Thirteen source-to-Russian dictionaries are bundled: Catalan, Czech, German, Greek, English, French, Italian, Japanese, Dutch, Polish, Spanish, Swedish, and Chinese.
 
 Lookup first tries the exact headword and then dictionary-validated lemmas for supported languages. Japanese and Chinese use exact lookup only. Lemmatization is automatic but not perfect or context-sensitive.
+
+### Text range slider
+
+- The slider to the right of the source editor has two draggable handles: the top one marks the beginning of the text, the bottom one the end. Handles snap to whole lines.
+- While a handle moves, the matching lines are selected in the source editor and the editor scrolls to show the handle's line.
+- The **To learn** table is filtered when the handle is released: it then shows only words inside the selected lines, counted within them. The **To learn** tab count and the status line under the editor switch to the selected range (lines, characters) while a range is active. The **Learned** tab always shows the whole list.
+- Double-click the slider to reset the full range. Opening a document or starting a new workspace also resets it.
+- The range is kept across theme, zoom, and interface-language changes, but it is not saved between app restarts.
 
 ### CSV import and export
 
@@ -110,6 +120,7 @@ The Info button near the source editor contains an application overview, usage i
 - `textscanner/localization.py` — English interface strings and Russian translations.
 - `textscanner/storage.py` — session normalization, JSON persistence, and CSV reading/writing.
 - `textscanner/theme.py` — light and dark color palettes.
+- `textscanner/speech.py` — pyttsx3 pronunciation on a daemon thread, silent no-op when unavailable.
 - `textscanner/windowing.py` — Windows titlebar styling with a no-op fallback elsewhere.
 - `dicts/` — bundled dictionary index/data pairs and upstream notices.
 - `main.spec` — persistent one-file, windowed PyInstaller configuration.
@@ -133,7 +144,7 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-Required dependencies are pinned in `requirements.txt`: LemmInflect, Simplemma, pypdf, python-docx, EbookLib, striprtf, and html2text. NumPy, lxml, and typing-extensions are installed transitively. All document parsers are regular application imports and are included in packaged builds.
+Required dependencies are pinned in `requirements.txt`: LemmInflect, Simplemma, pypdf, python-docx, EbookLib, striprtf, html2text, and pyttsx3. NumPy, lxml, and typing-extensions are installed transitively. All document parsers are regular application imports and are included in packaged builds. pyttsx3 powers the table's speaker icons (pronunciation on click); it is imported defensively in `speech.py`, so the app still runs when it or a speech driver is missing.
 
 Dictionary resources and the development session file are resolved relative to the process working directory. Run commands from the project root unless using a packaged `_MEIPASS` resource directory.
 

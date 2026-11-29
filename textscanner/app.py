@@ -1,12 +1,14 @@
 import csv
 import os
+import base64
 import threading
 import time
 import tkinter as tk
+from collections import Counter
 from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
 
-from .documents import FILE_TYPES, WORD_CHAR_RE, extract_text_from_file
+from .documents import FILE_TYPES, WORD_CHAR_RE, extract_text_from_file, extract_words
 from .library import WordLibrary
 from .localization import tr
 from .storage import (
@@ -23,9 +25,15 @@ from .translations import (
     TranslationManager,
     resource_path
 )
+from .speech import speak
 from .windowing import set_titlebar_color
 
-from .waiting_window import WaitingWindow 
+from .waiting_window import WaitingWindow
+
+_SPEAKER_ICONS = {
+    "light": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVElEQVR4nGNgGBIgraD1Py45Jko0EzQgjYBmEGAhVyNMDQuxGsgOA1xg1oRqRooMgAEmhoEyIA05EGdB/YMuSQxgJMYWbJbAAF4v4NJEMqAknRAEAIpXHjhWHmZ5AAAAAElFTkSuQmCC",
+    "dark": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVUlEQVR4nGNgGBJgxqLN/3HJMVGimaABMwhoBgEWcjXC1LAQq4HsMMAFMuJ8GSkyAAaYGAbKgBnIgZgB9Q+6JDGAkRhbsFkCA3i9gEsTyYCSdEIQAADMnCGkpTVWPAAAAABJRU5ErkJggg==",
+}
 
 
 class App(tk.Tk):
@@ -52,6 +60,9 @@ class App(tk.Tk):
         self.last_click_word = None
         self.last_occurrence = 0
         self._source_dirty = False
+        self.range_start = 1
+        self.range_end = None
+        self._range_drag_handle = None
 
         self.dictionary_var = tk.StringVar(
             value=self._dictionary_label(self.translator.dictionary_name)
@@ -269,6 +280,7 @@ class App(tk.Tk):
         text_frame.columnconfigure(0, weight=1)
         self.text.grid(row=0, column=0, sticky="nsew")
         scrollbar.grid(row=0, column=1, sticky="ns")
+        self._build_range_slider(text_frame)
         self.text.tag_configure("highlight", background=self.palette["highlight"])
         self.text.tag_configure("current", background=self.palette["current"])
         self.text.bind("<<Modified>>", self._on_text_modified)
@@ -286,6 +298,126 @@ class App(tk.Tk):
         ttk.Button(
             source_footer, text=self._tr("Info"), command=self._show_app_info
         ).pack(side=tk.RIGHT, padx=(0, self._px(6)))
+
+    def _build_range_slider(self, parent):
+        self.range_canvas = tk.Canvas(
+            parent, width=self._px(16), bd=0, highlightthickness=0,
+            bg=self.palette["card"],
+        )
+        self.range_canvas.grid(
+            row=0, column=2, sticky="ns", padx=(self._px(6), self._px(2))
+        )
+        self.range_canvas.bind("<Configure>", lambda event: self._draw_range_slider())
+        self.range_canvas.bind("<Button-1>", self._on_range_press)
+        self.range_canvas.bind("<B1-Motion>", self._on_range_drag)
+        self.range_canvas.bind("<ButtonRelease-1>", self._on_range_release)
+        self.range_canvas.bind("<Double-Button-1>", self._on_range_double_click)
+        self._draw_range_slider()
+
+    def _line_count(self):
+        return int(self.text.index("end-1c").split(".")[0])
+
+    def _range_is_full(self):
+        return self.range_start <= 1 and self.range_end is None
+
+    def _range_line_bounds(self):
+        total = self._line_count()
+        start = min(max(1, self.range_start), total)
+        end = total if self.range_end is None else min(max(self.range_end, start), total)
+        return start, end
+
+    def _draw_range_slider(self):
+        canvas = self.range_canvas
+        canvas.delete("all")
+        height = canvas.winfo_height()
+        width = canvas.winfo_width()
+        if height < 4:
+            return
+        total = max(1, self._line_count())
+        start, end = self._range_line_bounds()
+        start_fraction = (start - 1) / total
+        end_fraction = end / total
+        track_x = max(1, width // 2)
+        canvas.create_line(
+            track_x, 0, track_x, height, fill=self.palette["border"],
+            width=max(1, self._px(2)),
+        )
+        if end_fraction > start_fraction:
+            canvas.create_rectangle(
+                max(0, track_x - self._px(3)), start_fraction * height,
+                min(width, track_x + self._px(3)), end_fraction * height,
+                fill=self.palette["accent_soft2"], outline="",
+            )
+        handle_h = self._px(8)
+        for fraction in (start_fraction, end_fraction):
+            y = fraction * height
+            canvas.create_rectangle(
+                0, y - handle_h / 2, width - 1, y + handle_h / 2,
+                fill=self.palette["accent"], outline=self.palette["border"],
+            )
+
+    def _range_fraction(self, y):
+        height = max(1, self.range_canvas.winfo_height())
+        return min(1.0, max(0.0, y / height))
+
+    def _on_range_press(self, event):
+        self.text.focus_set()
+        total = max(1, self._line_count())
+        line = min(total, 1 + int(self._range_fraction(event.y) * total))
+        start, end = self._range_line_bounds()
+        if abs(line - start) <= abs(line - end):
+            self._range_drag_handle = "start"
+        else:
+            self._range_drag_handle = "end"
+        self._on_range_drag(event)
+
+    def _on_range_drag(self, event):
+        if self._range_drag_handle is None:
+            return
+        total = max(1, self._line_count())
+        start, end = self._range_line_bounds()
+        line = min(total, 1 + int(self._range_fraction(event.y) * total))
+        if self._range_drag_handle == "start":
+            self.range_start = max(1, min(line, end))
+        else:
+            self.range_end = None if line >= total else max(line, start)
+        self._draw_range_slider()
+        self._show_range_selection(line)
+
+    def _on_range_release(self, event=None):
+        if self._range_drag_handle is None:
+            return
+        self._range_drag_handle = None
+        self._refresh()
+        self._update_source_stats()
+
+    def _on_range_double_click(self, event=None):
+        self._reset_range()
+        self._update_source_stats()
+        self._refresh()
+
+    def _reset_range(self):
+        self.range_start = 1
+        self.range_end = None
+        if hasattr(self, "range_canvas"):
+            self._draw_range_slider()
+            self.text.tag_remove("sel", "1.0", "end")
+
+    def _show_range_selection(self, line=None):
+        self.text.tag_remove("sel", "1.0", "end")
+        if self._range_is_full():
+            return
+        start, end = self._range_line_bounds()
+        self.text.tag_add("sel", f"{start}.0", f"{end}.end")
+        self.text.see(f"{line if line is not None else start}.0")
+
+    def _range_counts(self):
+        if self._range_is_full():
+            return None
+        start, end = self._range_line_bounds()
+        return dict(Counter(extract_words(
+            self.text.get(f"{start}.0", f"{end}.end")
+        )))
 
     def _build_vocabulary_panel(self):
         right = ttk.Frame(self.paned, style="Card.TFrame")
@@ -329,7 +461,13 @@ class App(tk.Tk):
         table_frame.pack(fill=tk.BOTH, expand=True)
         columns = ("word", "count", "translation", "actions")
         self.tree = ttk.Treeview(
-            table_frame, columns=columns, show="headings", selectmode="extended", height=5
+            table_frame, columns=columns, show="tree headings", selectmode="extended",
+            height=5,
+        )
+        self.tree.column("#0", width=self._px(40), stretch=False, anchor="center")
+        self.tree.heading("#0", text="")
+        self._sound_icon = tk.PhotoImage(
+            data=base64.b64decode(_SPEAKER_ICONS[self.theme_name])
         )
         self._columns = (
             ("word", 180, self._tr("Word"), "w"),
@@ -485,6 +623,15 @@ class App(tk.Tk):
         else:
             name = self._tr("No document loaded")
         self.document_var.set(name)
+        if not self._range_is_full():
+            start, end = self._range_line_bounds()
+            self.source_stats_var.set(self._tr(
+                "{name} · lines {start}-{end} of {total} · {characters} characters{suffix}",
+                name=name, start=start, end=end, total=self._line_count(),
+                characters=len(self.text.get(f"{start}.0", f"{end}.end")),
+                suffix=suffix,
+            ))
+            return
         self.source_stats_var.set(self._tr(
             "{name} · {lines} lines · {characters} characters{suffix}",
             name=name, lines=lines, characters=len(content), suffix=suffix,
@@ -495,9 +642,10 @@ class App(tk.Tk):
         translations = self.translator.update(self.library.counts)
         self._update_tab_labels()
         self._update_sort_headings()
+        scope = self._range_counts()
         entries = self.library.entries(
             self.current_tab, self.query_var.get(), translations,
-            self.sort_column, self.sort_reverse,
+            self.sort_column, self.sort_reverse, scope,
         )
         visible_words = {word for word, _ in entries}
         self.selected.intersection_update(visible_words)
@@ -513,7 +661,7 @@ class App(tk.Tk):
             if not translation:
                 tags.append("untranslated")
             item = self.tree.insert(
-                "", "end", iid=f"row{index}",
+                "", "end", iid=f"row{index}", image=self._sound_icon,
                 values=(word, count, translation or "—", action), tags=tuple(tags),
             )
             if word in self.selected:
@@ -524,7 +672,14 @@ class App(tk.Tk):
         self._update_selection_ui()
 
     def _update_tab_labels(self):
-        to_learn = len(self.library.counts) - len(self.library.learned)
+        scope = self._range_counts()
+        if scope is None:
+            to_learn = len(self.library.counts) - len(self.library.learned)
+        else:
+            to_learn = sum(
+                1 for word in scope
+                if word in self.library.counts and word not in self.library.learned
+            )
         labels = {
             "all": f"{self._tr('To learn')}  {to_learn}",
             "learned": f"{self._tr('Learned')}  {len(self.library.learned)}",
@@ -545,8 +700,10 @@ class App(tk.Tk):
             self.tree.heading(column, text=label + suffix)
 
     def _update_stats(self):
+        scope = self._range_counts()
         totals = self.library.totals(
-            self.current_tab, self.query_var.get(), self.translator.translations
+            self.current_tab, self.query_var.get(), self.translator.translations,
+            scope=scope,
         )
         if not self.library.counts:
             self.stats_var.set(self._tr("Your word list is empty"))
@@ -560,6 +717,8 @@ class App(tk.Tk):
         )
         if self.query_var.get().strip():
             text += self._tr(" · of {total} total", total=totals["total_words"])
+        if scope is not None and self.current_tab == "all":
+            text += self._tr(" · selection")
         self.stats_var.set(text)
 
     def _update_selection_ui(self):
@@ -593,9 +752,13 @@ class App(tk.Tk):
     def _on_tree_press(self, event):
         self._drag_start_item = None
         self._dragging = False
-        if self.tree.identify_region(event.x, event.y) != "cell":
-            return
+        region = self.tree.identify_region(event.x, event.y)
         item = self.tree.identify_row(event.y)
+        if region == "tree" and item:
+            speak(self._row_word(item))
+            return "break"
+        if region != "cell":
+            return
         if item and self.tree.identify_column(event.x) == "#4":
             word = self._row_word(item)
             if self.current_tab == "all":
@@ -989,6 +1152,7 @@ class App(tk.Tk):
         self.selected.clear()
         self.query_var.set("")
         self._set_text("")
+        self._reset_range()
         self._refresh()
         self.status_var.set(self._tr("New workspace ready."))
             
@@ -1066,6 +1230,7 @@ class App(tk.Tk):
         self.selected.clear()
         self.query_var.set("")
         self._set_text(text)
+        self._reset_range()
         self._refresh()
         self.status_var.set(self._tr(
             "Loaded {name}: {unique} unique words, {occurrences} occurrences.",
@@ -1185,6 +1350,7 @@ class App(tk.Tk):
         self._source_dirty = dirty
         self._update_source_stats()
         self.text.yview_moveto(yview[0])
+        self._show_range_selection()
         self._refresh()
         self.update_idletasks()
         set_titlebar_color(self, self.palette["card"], dark=self.theme_name == "dark")

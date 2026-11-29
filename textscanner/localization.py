@@ -38,10 +38,13 @@ RUSSIAN = {
     "No document loaded": "Документ не загружен",
     "{name} · {lines} lines · {characters} characters{suffix}":
         "{name} · строк: {lines} · символов: {characters}{suffix}",
+    "{name} · lines {start}-{end} of {total} · {characters} characters{suffix}":
+        "{name} · строки {start}-{end} из {total} · символов: {characters}{suffix}",
     "Your word list is empty": "Список слов пуст",
     "{occurrences} occurrences · {translated} translated":
         "Вхождений: {occurrences} · переведено: {translated}",
     " · of {total} total": " · всего слов: {total}",
+    " · selection": " · выделенный фрагмент",
     "{count} selected": "Выбрано: {count}",
     "Updated '{word}'.": "Слово «{word}» обновлено.",
     "Translation: {title}": "Перевод: {title}",

@@ -38,10 +38,16 @@ class WordLibrary:
             else:
                 self.learned.discard(word)
 
-    def entries(self, tab="all", query="", translations=None, sort="count", reverse=True):
+    def entries(self, tab="all", query="", translations=None, sort="count", reverse=True,
+                scope=None):
         translations = translations or {}
         if tab == "learned":
             pool = ((word, self.counts[word]) for word in self.learned)
+        elif scope is not None:
+            pool = (
+                (word, scope[word]) for word in scope
+                if word in self.counts and word not in self.learned
+            )
         else:
             pool = (
                 (word, count) for word, count in self.counts.items()
@@ -80,8 +86,8 @@ class WordLibrary:
     def tab_entries(self, tab="all", translations=None):
         return self.entries(tab, translations=translations, sort="count", reverse=True)
 
-    def totals(self, tab="all", query="", translations=None):
-        visible = self.entries(tab, query, translations)
+    def totals(self, tab="all", query="", translations=None, scope=None):
+        visible = self.entries(tab, query, translations, scope=scope)
         return {
             "visible_words": len(visible),
             "visible_occurrences": sum(count for _, count in visible),
