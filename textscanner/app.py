@@ -60,9 +60,10 @@ class App(tk.Tk):
         self.last_click_word = None
         self.last_occurrence = 0
         self._source_dirty = False
-        self.range_start = 1
-        self.range_end = None
+        self.range_start = self._state["range_start"]
+        self.range_end = self._state["range_end"]
         self._range_drag_handle = None
+        self._hovered_row = None
 
         self.dictionary_var = tk.StringVar(
             value=self._dictionary_label(self.translator.dictionary_name)
@@ -487,6 +488,7 @@ class App(tk.Tk):
         table_frame.columnconfigure(0, weight=1)
         self.tree.grid(row=0, column=0, sticky="nsew")
         scrollbar.grid(row=0, column=1, sticky="ns")
+        self.tree.tag_configure("hover", background=self.palette["hover"])
         self.tree.tag_configure("odd", background=self.palette["zebra"])
         self.tree.tag_configure("even", background=self.palette["row"])
         self.tree.tag_configure("untranslated", foreground=self.palette["untranslated"])
@@ -495,6 +497,7 @@ class App(tk.Tk):
         self.tree.bind("<ButtonPress-1>", self._on_tree_press)
         self.tree.bind("<ButtonRelease-1>", self._on_tree_release)
         self.tree.bind("<Motion>", self._on_tree_motion)
+        self.tree.bind("<Leave>", self._on_tree_leave)
         self.tree.bind("<Delete>", lambda event: self.remove_selected())
         self.tree.bind("<Return>", lambda event: self.toggle_selected())
         self.tree.bind("<Control-a>", self._select_all)
@@ -596,6 +599,9 @@ class App(tk.Tk):
         except tk.TclError:
             self.geometry("1280x760")
         self._set_text(self._state["text"])
+        if not self._range_is_full():
+            self._draw_range_slider()
+            self._show_range_selection()
 
     def _set_text(self, text):
         self.text.delete("1.0", "end")
@@ -639,6 +645,7 @@ class App(tk.Tk):
 
     def _refresh(self):
         self._hide_translation_hover()
+        self._hovered_row = None
         translations = self.translator.update(self.library.counts)
         self._update_tab_labels()
         self._update_sort_headings()
@@ -747,6 +754,9 @@ class App(tk.Tk):
             self.rows_data[int(item[3:])][0]
             for item in self.tree.selection() if item.startswith("row")
         }
+        if self._hovered_row and self._hovered_row in self.tree.selection():
+            self._remove_row_hover(self._hovered_row)
+            self._hovered_row = None
         self._update_selection_ui()
 
     def _on_tree_press(self, event):
@@ -951,6 +961,7 @@ class App(tk.Tk):
                 return result
         item = self.tree.identify_row(event.y)
         column = self.tree.identify_column(event.x)
+        self._update_row_hover(item)
         is_clickable = bool(item) and column in ("#3", "#4")
         self.tree.configure(cursor="hand2" if is_clickable else "")
         hovered = (
@@ -958,6 +969,28 @@ class App(tk.Tk):
             and self.tree.set(item, "translation") != "—" else None
         )
         self._update_translation_hover(hovered)
+
+    def _on_tree_leave(self, event=None):
+        self._update_row_hover(None)
+
+    def _remove_row_hover(self, item):
+        if not item or not self.tree.exists(item):
+            return
+        tags = list(self.tree.item(item, "tags"))
+        if "hover" in tags:
+            tags.remove("hover")
+            self.tree.item(item, tags=tags)
+
+    def _update_row_hover(self, item):
+        if item == self._hovered_row:
+            return
+        self._remove_row_hover(self._hovered_row)
+        self._hovered_row = item
+        if item and item not in self.tree.selection():
+            tags = list(self.tree.item(item, "tags"))
+            if "hover" not in tags:
+                tags.append("hover")
+                self.tree.item(item, tags=tags)
 
     def _update_translation_hover(self, item):
         if not item:
@@ -986,6 +1019,8 @@ class App(tk.Tk):
         tags = self.tree.item(item, "tags")
         if item in self.tree.selection():
             background = self.palette["selection"]
+        elif item == self._hovered_row:
+            background = self.palette["hover"]
         else:
             background = self.palette["zebra"] if "odd" in tags else self.palette["row"]
         label.configure(
@@ -1388,6 +1423,8 @@ class App(tk.Tk):
             source_path=self.source_path,
             translation_dictionary=self.translator.dictionary_name,
             language=self.language,
+            range_start=self.range_start,
+            range_end=self.range_end,
         )
         try:
             save_state(state)

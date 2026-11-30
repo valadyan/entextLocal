@@ -22,6 +22,21 @@ def normalize_state(state):
     language = state.get("language", "en")
     if language not in ("en", "ru"):
         language = "en"
+    try:
+        range_start = int(state.get("range_start", 1))
+    except (TypeError, ValueError):
+        range_start = 1
+    if range_start < 1:
+        range_start = 1
+    range_end = state.get("range_end")
+    if range_end is not None:
+        try:
+            range_end = int(range_end)
+        except (TypeError, ValueError):
+            range_end = None
+        else:
+            if range_end < range_start:
+                range_end = None
     geometry = state.get("geometry", "")
     text = state.get("text", "")
     source_path = state.get("source_path", "")
@@ -36,12 +51,14 @@ def normalize_state(state):
         "source_path": source_path if isinstance(source_path, str) else "",
         "translation_dictionary": state.get("translation_dictionary"),
         "language": language,
+        "range_start": range_start,
+        "range_end": range_end,
     }
 
 
 def make_session_state(
     geometry, text, counts, learned, current_tab, theme_name, scale, source_path,
-    translation_dictionary, language="en",
+    translation_dictionary, language="en", range_start=1, range_end=None,
 ):
     return {
         "geometry": geometry,
@@ -54,6 +71,8 @@ def make_session_state(
         "source_path": source_path,
         "translation_dictionary": translation_dictionary,
         "language": language,
+        "range_start": range_start,
+        "range_end": range_end,
     }
 
 

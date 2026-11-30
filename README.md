@@ -30,6 +30,7 @@ The application runs entirely on your computer. It has no network service, telem
 - Click a word to highlight its occurrences in the source text.
 - Open complete dictionary entries for translated words.
 - Click the speaker icon at the start of a row to hear the word pronounced aloud.
+- Hovering a table row tints it with a distinct background color.
 - Mark words as learned or return them to the learning list.
 - Restrict the **To learn** list to a selected passage with the range slider beside the source text.
 - Import and export CSV vocabulary tables.
@@ -76,7 +77,7 @@ Lookup first tries the exact headword and then dictionary-validated lemmas for s
 - While a handle moves, the matching lines are selected in the source editor and the editor scrolls to show the handle's line.
 - The **To learn** table is filtered when the handle is released: it then shows only words inside the selected lines, counted within them. The **To learn** tab count and the status line under the editor switch to the selected range (lines, characters) while a range is active. The **Learned** tab always shows the whole list.
 - Double-click the slider to reset the full range. Opening a document or starting a new workspace also resets it.
-- The range is kept across theme, zoom, and interface-language changes, but it is not saved between app restarts.
+- The range is kept across theme, zoom, and interface-language changes, and it is saved between app restarts.
 
 ### CSV import and export
 
@@ -102,7 +103,7 @@ Notes:
 
 ### Session data and privacy
 
-The complete session is saved only during normal window close. It includes source text, word counts, learned words, interface settings, source path, and selected dictionary.
+The complete session is saved only during normal window close. It includes source text, word counts, learned words, interface settings, source path, selected dictionary, and the selected source line range.
 
 **The source text in `state.json` may be sensitive.** Do not share or commit that file unless you are comfortable sharing its contents. Both `state.json` and `state.json.tmp` are excluded from Git.
 
