@@ -770,6 +770,7 @@ class App(tk.Tk):
         if region != "cell":
             return
         if item and self.tree.identify_column(event.x) == "#4":
+            index = self.tree.index(item)
             word = self._row_word(item)
             if self.current_tab == "all":
                 self.library.mark_learned([word])
@@ -777,6 +778,9 @@ class App(tk.Tk):
                 self.library.mark_unlearned([word])
             self.selected.discard(word)
             self._refresh()
+            rows = self.tree.get_children()
+            if index < len(rows):
+                self._update_pointer_hover(rows[index], "#4")
             self.status_var.set(self._tr("Updated '{word}'.", word=word))
             return "break"
         if item:
@@ -959,8 +963,11 @@ class App(tk.Tk):
             result = self._on_tree_drag(event)
             if result:
                 return result
-        item = self.tree.identify_row(event.y)
-        column = self.tree.identify_column(event.x)
+        self._update_pointer_hover(
+            self.tree.identify_row(event.y), self.tree.identify_column(event.x)
+        )
+
+    def _update_pointer_hover(self, item, column):
         self._update_row_hover(item)
         is_clickable = bool(item) and column in ("#3", "#4")
         self.tree.configure(cursor="hand2" if is_clickable else "")
