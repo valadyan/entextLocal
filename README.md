@@ -27,6 +27,7 @@ The application runs entirely on your computer. It has no network service, telem
 - Extract words from text files, documents, ebooks, and pasted text.
 - Edit source text and rescan it without losing learned status for words that remain.
 - Sort and filter vocabulary by word, frequency, or translation.
+- Use **Group forms** to combine inflected forms, sum their counts, and act on them together.
 - Click a word to highlight its occurrences in the source text.
 - Open complete dictionary entries for translated words.
 - Click the speaker icon at the start of a row to hear the word pronounced aloud.
@@ -60,6 +61,7 @@ On Windows, use `.venv\Scripts\python` instead of `.venv/bin/python`.
 5. Click a word to highlight its source occurrences. Repeated clicks cycle through matches.
 6. Click a translated cell to open its complete dictionary entry. The popup closes when you click outside it, press **Escape**, or use **Close**.
 7. Select words and mark them learned, return them to the learning list, or remove them.
+8. Toggle **Group forms** to switch between individual words and lemma groups. Grouped rows show the number of forms, navigate through every form's occurrences, and apply selection actions to the whole group. CSV export still contains the underlying individual words.
 
 You can select multiple table rows with normal Ctrl/Shift selection or by pressing the left mouse button and dragging across rows. Dragging does not open translations or trigger source navigation.
 
@@ -103,7 +105,7 @@ Notes:
 
 ### Session data and privacy
 
-The complete session is saved only during normal window close. It includes source text, word counts, learned words, interface settings, source path, selected dictionary, and the selected source line range.
+The complete session is saved only during normal window close. It includes source text, word counts, learned words, interface settings, source path, selected dictionary, word/grouped table mode, and the selected source line range.
 
 **The source text in `state.json` may be sensitive.** Do not share or commit that file unless you are comfortable sharing its contents. Both `state.json` and `state.json.tmp` are excluded from Git.
 
@@ -114,28 +116,31 @@ The Info button near the source editor contains an application overview, usage i
 ### Project structure
 
 - `main.py` — minimal development entry point.
-- `textscanner/app.py` — Tkinter UI, dialogs, events, shortcuts, themes, zoom, and coordination.
-- `textscanner/documents.py` — document decoding, HTML cleanup, text extraction, and word regular expressions.
-- `textscanner/library.py` — vocabulary counts, learned words, filtering, sorting, totals, and table actions.
-- `textscanner/translations.py` — dictionary discovery/loading, lemmatization, lookup caching, and translation summaries.
+- `textscanner/core/` — application-independent word extraction, session models, vocabulary counts, lemma grouping, filtering, sorting, and totals.
+- `textscanner/services/` — document parsing, dictionary loading and lookup, session/CSV persistence, speech, and startup initialization.
+- `textscanner/ui/app.py` — main-window composition, workflow coordination, events, shortcuts, themes, and zoom.
+- `textscanner/ui/source_panel.py` — document controls, source editor, and source status.
+- `textscanner/ui/vocabulary_panel.py` — vocabulary controls, table, and selection actions.
+- `textscanner/ui/range_slider.py` — source-range drawing, dragging, and selection.
+- `textscanner/ui/dialogs.py` — translation and application-information dialogs.
+- `textscanner/ui/waiting_window.py` — modal progress display.
+- `textscanner/ui/tasks.py` — worker threads and main-thread callback polling.
+- `textscanner/ui/styles.py`, `theme.py`, and `windowing.py` — ttk styling, color palettes, and platform titlebar styling.
 - `textscanner/localization.py` — English interface strings and Russian translations.
-- `textscanner/storage.py` — session normalization, JSON persistence, and CSV reading/writing.
-- `textscanner/theme.py` — light and dark color palettes.
-- `textscanner/speech.py` — pyttsx3 pronunciation on a daemon thread, silent no-op when unavailable.
-- `textscanner/windowing.py` — Windows titlebar styling with a no-op fallback elsewhere.
 - `dicts/` — bundled dictionary index/data pairs and upstream notices.
-- `main.spec` — persistent one-file, windowed PyInstaller configuration.
+- `main.spec` — persistent one-file, windowed PyInstaller configuration; modules are discovered through `main.py`.
 
 The normal data flow is:
 
 ```text
 document or edited source
-    -> documents.extract_words()
+    -> core.words.extract_words()
     -> WordLibrary
+    -> VocabularyTable
     -> App and vocabulary Treeview
 ```
 
-Keep document parsing, vocabulary logic, translation management, localization, and storage independent of Tkinter. GUI behavior belongs in `App`.
+Keep `core/` independent of Tkinter and external services. Services may depend on core models but not on UI classes. Tkinter code belongs under `ui/`; panel and dialog classes own their widgets, while `App` coordinates workflows.
 
 ### Development setup
 
@@ -145,7 +150,7 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-Required dependencies are pinned in `requirements.txt`: LemmInflect, Simplemma, pypdf, python-docx, EbookLib, striprtf, html2text, and pyttsx3. NumPy, lxml, and typing-extensions are installed transitively. All document parsers are regular application imports and are included in packaged builds. pyttsx3 powers the table's speaker icons (pronunciation on click); it is imported defensively in `speech.py`, so the app still runs when it or a speech driver is missing.
+Required dependencies are pinned in `requirements.txt`: LemmInflect, Simplemma, pypdf, python-docx, EbookLib, striprtf, html2text, and pyttsx3. NumPy, lxml, and typing-extensions are installed transitively. All document parsers are regular application imports and are included in packaged builds. pyttsx3 powers the table's speaker icons (pronunciation on click); it is imported defensively in `services/speech.py`, so the app still runs when it or a speech driver is missing.
 
 Dictionary resources and the development session file are resolved relative to the process working directory. Run commands from the project root unless using a packaged `_MEIPASS` resource directory.
 
@@ -156,7 +161,7 @@ There is no automated test suite or configured linter, formatter, type-checker, 
 After Python changes, run:
 
 ```bash
-.venv/bin/python -m py_compile main.py textscanner/*.py
+.venv/bin/python -m py_compile main.py textscanner/*.py textscanner/core/*.py textscanner/services/*.py textscanner/ui/*.py
 ```
 
 Exercise affected pure helpers directly without constructing `App`. Use temporary paths for storage checks and never overwrite the real `state.json` for testing.

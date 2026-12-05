@@ -4,19 +4,24 @@ RUSSIAN = {
     "Open a document or paste text to begin.": "Откройте документ или вставьте текст, чтобы начать.",
     "Open document": "Открыть документ",
     "New workspace": "Новая рабочая область",
+    "Processing": "Обработка",
+    "Starting Text Scanner...": "Запуск Text Scanner...",
+    "The application could not start:\n{error}": "Не удалось запустить приложение:\n{error}",
     "Rescan text  (F5)": "Сканировать заново  (F5)",
     "Info": "Справка",
     "About Text Scanner": "О программе",
     "Text Scanner creates a frequency-sorted vocabulary from documents or pasted text. You can edit the source, track learned words, view translations, and import or export CSV tables.":
         "Text Scanner создаёт словарь с сортировкой по частоте из документов или вставленного текста. Вы можете редактировать источник, отмечать изученные слова, просматривать переводы и импортировать или экспортировать CSV-таблицы.",
     "How to use": "Как пользоваться",
-    "1. Open a document or paste text into the source editor.\n2. Press Rescan text or F5 after editing.\n3. Click a word to find its occurrences; click a translation for the full entry.\n4. Select words to mark them learned, return them to the learning list, or remove them.":
-        "1. Откройте документ или вставьте текст в редактор.\n2. После редактирования нажмите «Сканировать заново» или F5.\n3. Нажмите на слово, чтобы найти его вхождения; нажмите на перевод, чтобы открыть полную статью.\n4. Выберите слова, чтобы отметить их изученными, вернуть к изучению или удалить.",
+    "1. Open a document or paste text into the source editor.\n2. Press Rescan text or F5 after editing.\n3. Click a word to find its occurrences; click a translation for the full entry.\n4. Select words to mark them learned, return them to the learning list, or remove them.\n5. Use Group forms to combine inflected forms and their counts.":
+        "1. Откройте документ или вставьте текст в редактор.\n2. После редактирования нажмите «Сканировать заново» или F5.\n3. Нажмите на слово, чтобы найти его вхождения; нажмите на перевод, чтобы открыть полную статью.\n4. Выберите слова, чтобы отметить их изученными, вернуть к изучению или удалить.\n5. Нажмите «Группировать формы», чтобы объединить словоформы и их частоты.",
     "Shortcuts": "Горячие клавиши",
     "Ctrl+O — open document\nCtrl+S — export CSV\nCtrl+N — new workspace\nCtrl+F — filter words\nF5 — rescan text\nCtrl+A — select all visible words\nDelete — remove selected words\nEscape — clear filter or selection\nCtrl + / - / 0 — zoom in, out, or reset":
         "Ctrl+O — открыть документ\nCtrl+S — экспорт CSV\nCtrl+N — новая рабочая область\nCtrl+F — фильтр слов\nF5 — повторное сканирование\nCtrl+A — выбрать все видимые слова\nDelete — удалить выбранные слова\nEscape — очистить фильтр или выделение\nCtrl + / - / 0 — увеличить, уменьшить или сбросить масштаб",
     "To learn": "Для изучения",
     "Learned": "Изученные",
+    "Group forms": "Группировать формы",
+    "Forms: {forms}": "Формы: {forms}",
     "Export table": "Экспорт таблицы",
     "Import table": "Импорт таблицы",
     "Word": "Слово",
@@ -110,7 +115,14 @@ RUSSIAN = {
     "Swedish": "Шведский",
     "Chinese": "Китайский",
     "Loading {name}...": "Читаем {name}...",
-    "Preparing dictionary": "Готовим словарь"
+    "Preparing dictionary": "Готовим словарь",
+    "Preferences loaded": "Настройки загружены",
+    "Discovering dictionaries": "Поиск словарей",
+    "Loading selected dictionary": "Загрузка выбранного словаря",
+    "Preparing translations": "Подготовка переводов",
+    "Grouping word forms": "Группировка форм слов",
+    "Building interface": "Построение интерфейса",
+    "Scanning text": "Сканирование текста",
 }
 
 

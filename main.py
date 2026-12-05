@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from textscanner.app import App
+from textscanner.ui.app import App
 
 
 if __name__ == "__main__":

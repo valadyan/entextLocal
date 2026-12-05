@@ -1,7 +1,5 @@
 import tkinter as tk
 from tkinter import ttk
-import threading
-import time
 
 # Optional: requires Pillow for GIF support. Install with: pip install Pillow
 try:
@@ -13,7 +11,7 @@ except ImportError:
 
 class WaitingWindow:
     def __init__(self, parent, title="Please Wait", message="Loading...",
-                 gif_path=None):
+                 gif_path=None, determinate=False):
         self.parent = parent
         self.result = None
         self._frames = []
@@ -43,10 +41,12 @@ class WaitingWindow:
         else:
             # Progress bar
             self.progress = ttk.Progressbar(
-                self.window, mode='indeterminate', length=250
+                self.window, mode="determinate" if determinate else "indeterminate",
+                length=250, maximum=100,
             )
             self.progress.pack(pady=5)
-            self.progress.start(10)
+            if not determinate:
+                self.progress.start(10)
             
         # Size window based on content
         self._fit_and_center(300, 80)
@@ -108,6 +108,10 @@ class WaitingWindow:
     def update_message(self, message):
         self.label.config(text=message)
         self.window.update_idletasks()
+
+    def update_progress(self, value):
+        if hasattr(self, "progress") and value is not None:
+            self.progress.configure(value=max(0, min(100, value)))
 
     def close(self):
         """Stop animation and close window."""

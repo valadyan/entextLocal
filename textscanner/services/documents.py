@@ -1,5 +1,4 @@
 import os
-import re
 
 import docx
 import ebooklib
@@ -8,12 +7,13 @@ from ebooklib import epub
 from pypdf import PdfReader
 from striprtf.striprtf import rtf_to_text
 
-from .localization import tr
+from ..core.words import TOKEN_RE, WORD_CHAR_RE, extract_words
+from ..localization import tr
 
 
-TOKEN_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
-DIGIT_RE = re.compile(r"\d")
-WORD_CHAR_RE = re.compile(r"(?:[^\W\d_]|-)")
+__all__ = [
+    "FILE_TYPES", "TOKEN_RE", "WORD_CHAR_RE", "extract_text_from_file", "extract_words",
+]
 
 FILE_TYPES = [
     (
@@ -30,15 +30,6 @@ FILE_TYPES = [
     ("LIT (convert first)", "*.lit"),
     ("All files", "*.*"),
 ]
-
-
-def extract_words(text):
-    words = []
-    for match in TOKEN_RE.finditer(text):
-        token = match.group(0)
-        if not DIGIT_RE.search(token):
-            words.append(token.lower())
-    return words
 
 
 def _read_text_bytes(path):
