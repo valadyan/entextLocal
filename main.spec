@@ -1,16 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=[],
+    binaries=(collect_dynamic_libs("PySide6")),
     datas=(
-        [('dicts', 'dicts')]
+        [('resources\dicts', 'resources\dicts'), ('app/ui/qml', 'app/ui/qml')]
         + collect_data_files('lemminflect')
         + collect_data_files('simplemma')
+        + collect_data_files("PySide6")
     ),
     hiddenimports=['numpy.core.multiarray', 'pyttsx3.drivers', 'pyttsx3.drivers.sapi5'],
     hookspath=[],
