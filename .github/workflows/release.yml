@@ -1,0 +1,100 @@
+name: Build desktop releases
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            artifact: windows-installer
+          - name: macOS arm64
+            os: macos-14
+            artifact: macos-dmg
+          - name: Linux x64
+            os: ubuntu-22.04
+            artifact: linux-appimage
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install application and build dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build PyInstaller onedir bundle
+        run: python -m PyInstaller --clean --noconfirm main.spec
+
+      - name: Verify packaged QML and dictionary data
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            test -f dist/EnText.app/Contents/Resources/app/ui/qml/Main.qml
+            test -f dist/EnText.app/Contents/Resources/resources/dicts/eng-rus/eng-rus.index
+          elif [ "${{ runner.os }}" = "Windows" ]; then
+            test -f dist/EnText/_internal/app/ui/qml/Main.qml
+            test -f dist/EnText/_internal/resources/dicts/eng-rus/eng-rus.index
+          else
+            test -f dist/EnText/_internal/app/ui/qml/Main.qml
+            test -f dist/EnText/_internal/resources/dicts/eng-rus/eng-rus.index
+          fi
+
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $env:ENTEXT_VERSION = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME -replace '^v', '' } else { '0.1.0' }
+          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" packaging\windows\installer.iss
+
+      - name: Build macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          export ENTEXT_VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then export ENTEXT_VERSION=0.1.0; fi
+          bash packaging/macos/create-dmg.sh
+
+      - name: Build Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2
+          curl -L --fail --retry 3 \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
+            -o appimagetool
+          chmod +x appimagetool
+          export APPIMAGETOOL="$PWD/appimagetool"
+          export ENTEXT_VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then export ENTEXT_VERSION=0.1.0; fi
+          bash packaging/linux/build-appimage.sh
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/EnText-*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach artifact to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/EnText-*

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=EnText
+Comment=Build and study vocabulary from documents
+Exec=EnText
+Icon=entext
+Terminal=false
+Type=Application
+Categories=Office;Education;Qt;

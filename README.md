@@ -197,21 +197,27 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software .venv/bin/python -B main.py
 
 Exercise affected helpers directly without constructing the UI, using temporary paths for storage checks; never overwrite the real `state.json` for testing. With a real display, manually check affected workflows, including document scanning, source rescanning, filtering, sorting, row clicks and dragging, occurrence navigation, translation popups, CSV round-trips, session restoration, dictionary switching, themes, interface languages, and zoom.
 
-### PyInstaller build
+### Desktop deployment builds
 
-Build from the project virtual environment using the checked-in spec:
+The application uses PyInstaller's **onedir** layout rather than a single-file executable. The output is `dist/EnText/EnText` (on Windows, `EnText.exe`) plus an `_internal/` directory containing the Python runtime, Qt libraries/plugins, and bundled data. Keep `_internal/` beside the executable when copying or distributing the portable folder. The executable is small; the complete folder is larger because it includes Qt and the bundled dictionaries.
+
+Build the portable folder from the project virtual environment:
 
 ```bash
-.venv/bin/pyinstaller --clean --noconfirm main.spec
+python -m PyInstaller --clean --noconfirm main.spec
 ```
 
-`main.spec` bundles:
+The spec bundles application modules, `app/ui/qml/` and its assets, `resources/dicts/`, LemmInflect and Simplemma data, document parser dependencies, PySide6/Qt runtime components, NumPy compatibility imports, and pyttsx3 speech drivers. QML and dictionary locations in the bundle match the paths used by `app/config.py`.
 
-- Application modules discovered through `main.py`.
-- `resources/` (bundled dictionaries) and `app/ui/qml/` (QML components and assets).
-- LemmInflect resource files and Simplemma `.plzma` language dictionaries.
-- Required PDF, DOCX, EPUB, RTF, and HTML parser packages.
-- NumPy through PyInstaller's hooks, including the `numpy.core.multiarray` compatibility import required by LemmInflect's pickled models.
-- QML-related PySide6 modules and pyttsx3 speech drivers.
+On Windows, install Inno Setup 6 and create a Windows installer after building:
 
-Verify startup, translation lookup, the waiting overlay, and every document format on each target operating system. Launch packaged builds from a writable directory so the session can be saved.
+```powershell
+$env:ENTEXT_VERSION = "0.1.0"
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\installer.iss
+```
+
+The installer is written to `dist/EnText-Setup-<version>-Windows-x64.exe`. On macOS, create an unsigned disk image with `bash packaging/macos/create-dmg.sh`; on Linux, install `appimagetool` and run `bash packaging/linux/build-appimage.sh` to create an AppImage. Both scripts accept an optional `ENTEXT_VERSION` environment variable. These native packages must be built on their target operating system.
+
+GitHub Actions in `.github/workflows/release.yml` builds the Windows installer, macOS DMG, and Linux AppImage on native runners. Run it manually from the Actions tab to download build artifacts, or push a `v*` tag to attach the packages to a GitHub Release. The initial macOS DMG is unsigned and not notarized, so Gatekeeper may warn when opening it; signing/notarization can be added when Apple developer credentials are available.
+
+Verify startup, QML rendering, translation lookup, the waiting overlay, and document formats on each target operating system. Launch packaged builds from a writable directory so the session can be saved.
