@@ -5,7 +5,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from app.config import APP_NAME
+from app.config import APP_NAME, APP_VERSION
 from app.controllers.main_controller import MainController
 from app.controllers.workers import StartupWorker
 from app.core import localization
@@ -19,6 +19,7 @@ def main():
     )
     app = QGuiApplication(sys.argv)
     app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(APP_VERSION)
     QQuickWindow.setTextRenderType(
         QQuickWindow.TextRenderType.NativeTextRendering
     )
@@ -61,6 +62,14 @@ def main():
         controller = MainController(window, service)
         controller.start()
 
+    def save_on_quit():
+        # The macOS application menu can quit without closing the window first.
+        if controller and not controller.state.startup_pending and not window.allowClose:
+            controller.session.save_state()
+
+    if sys.platform == "darwin":
+        app.aboutToQuit.connect(save_on_quit)
+
     window.closeRequested.connect(close_during_startup)
     worker.stateLoaded.connect(apply_window_state)
     worker.serviceReady.connect(start_controller)
@@ -70,6 +79,8 @@ def main():
     worker.start()
     exit_code = app.exec()
     worker.wait()
+    if sys.platform == "darwin":
+        window.dispose()
     sys.exit(exit_code)
 
 
