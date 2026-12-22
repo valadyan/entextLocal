@@ -150,12 +150,78 @@ class VocabularyModel(QAbstractListModel):
             self._rows = self._build_plain_rows()
         self.endResetModel()
 
+    @staticmethod
+    def _row_key(row):
+        return row.get("kind", "word"), row["word"]
+
+    def _update_rows(self, new_rows):
+        changed_roles = list(self._ROLE_NAMES)
+        row_index = 0
+        while row_index < len(new_rows):
+            target = new_rows[row_index]
+            target_key = self._row_key(target)
+
+            if (
+                row_index < len(self._rows)
+                and self._row_key(self._rows[row_index]) == target_key
+            ):
+                if self._rows[row_index] != target:
+                    self._rows[row_index] = target
+                    index = self.index(row_index)
+                    self.dataChanged.emit(index, index, changed_roles)
+                row_index += 1
+                continue
+
+            remaining_keys = {
+                self._row_key(row) for row in new_rows[row_index:]
+            }
+            if (
+                row_index < len(self._rows)
+                and self._row_key(self._rows[row_index]) not in remaining_keys
+            ):
+                self.beginRemoveRows(QModelIndex(), row_index, row_index)
+                del self._rows[row_index]
+                self.endRemoveRows()
+                continue
+
+            matching_index = next(
+                (candidate for candidate in range(row_index + 1, len(self._rows))
+                 if self._row_key(self._rows[candidate]) == target_key),
+                None,
+            )
+            if matching_index is not None:
+                if self.beginMoveRows(
+                    QModelIndex(), matching_index, matching_index,
+                    QModelIndex(), row_index,
+                ):
+                    row = self._rows.pop(matching_index)
+                    self._rows.insert(row_index, row)
+                    self.endMoveRows()
+                    self._rows[row_index] = target
+                    index = self.index(row_index)
+                    self.dataChanged.emit(index, index, changed_roles)
+                    row_index += 1
+                    continue
+
+            self.beginInsertRows(QModelIndex(), row_index, row_index)
+            self._rows.insert(row_index, target)
+            self.endInsertRows()
+            row_index += 1
+
+        if row_index < len(self._rows):
+            self.beginRemoveRows(QModelIndex(), row_index, len(self._rows) - 1)
+            del self._rows[row_index:]
+            self.endRemoveRows()
+
     def set_rows(self, rows):
         self._base_rows = [dict(row) for row in rows]
         if self._grouped:
             lemmas = {row.get("lemma") or row["word"] for row in self._base_rows}
             self._expanded.intersection_update(lemmas)
-        self._rebuild()
+            new_rows = self._build_grouped_rows()
+        else:
+            new_rows = self._build_plain_rows()
+        self._update_rows(new_rows)
 
     def set_grouped(self, grouped):
         grouped = bool(grouped)
