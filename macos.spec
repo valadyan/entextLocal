@@ -17,7 +17,7 @@ a = Analysis(
         *collect_data_files("simplemma"),
     ],
     hiddenimports=["numpy.core.multiarray"],
-    excludes=["pyttsx3", "pythoncom"],
+    excludes=["pythoncom"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

@@ -144,7 +144,6 @@ The **Info** button in the toolbar contains an application overview, usage instr
   - `storage.py` — session normalization, JSON persistence, and CSV reading/writing.
   - `localization.py` — English interface strings and Russian translations.
   - `theme.py` — light and dark color palettes.
-  - `speech.py` — the existing pyttsx3 pronunciation path for Windows and Linux.
   - `windowing.py` — Windows titlebar tinting with a no-op fallback elsewhere.
   - `services.py` — `EnTextService` facade over vocabulary, translations, documents, and storage.
 - `app/controllers/` — the application controller layer:
@@ -165,7 +164,7 @@ The **Info** button in the toolbar contains an application overview, usage instr
   - `startup_controller.py` — initial UI setup and staged session restore/prewarm startup.
   - `session_controller.py` — session state saving and close handling.
 - `app/ui/` — QML bridge objects and the QML interface:
-  - `macos_speech.py` — speech for rows and selected text through Qt's Darwin voice engine.
+  - `speech.py` — speech for rows and selected text through Qt's voice engine.
   - `main_window.py` — `MainWindow` host for `QQmlApplicationEngine` and window-level intents.
   - `source_panel.py` — source editor bridge (source text, highlights, range, dictionary selector).
   - `vocabulary_panel.py` — vocabulary panel bridge and model operations.
@@ -198,7 +197,7 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-Python 3.10 or later is required (Simplemma 2.0). All document parsers and `PyMuPDF` are regular application imports and included in packaged builds. On Windows and Linux, `pyttsx3` is imported defensively in `speech.py`. On macOS, PySide6 Addons supplies Qt TextToSpeech and pulls in the Qt Essentials modules.
+Python 3.10 or later is required (Simplemma 2.0). All document parsers and `PyMuPDF` are regular application imports and included in packaged builds. PySide6 Addons supplies Qt TextToSpeech and pulls in the Qt Essentials modules.
 
 Dictionary resources are resolved from `resources/dicts` relative to the project (or `_MEIPASS/resources` in packaged builds). The development session file `state.json` is resolved relative to the current working directory.
 
@@ -257,6 +256,6 @@ Build from the project virtual environment using the checked-in spec:
 - LemmInflect resource files and Simplemma `.plzma` language dictionaries.
 - Required PDF, DOCX, EPUB, RTF, and HTML parser packages.
 - NumPy through PyInstaller's hooks, including the `numpy.core.multiarray` compatibility import required by LemmInflect's pickled models.
-- QML-related PySide6 modules and pyttsx3 speech drivers.
+- QML-related PySide6 modules.
 
 Verify startup, translation lookup, the waiting overlay, and every document format on each target operating system. Launch packaged builds from a writable directory so the session can be saved.

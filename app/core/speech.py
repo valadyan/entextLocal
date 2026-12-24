@@ -1,38 +1,30 @@
-"""Text-to-speech pronunciation backed by pyttsx3."""
-import threading
-
-try:
-    import pyttsx3
-except ImportError:
-    pyttsx3 = None
-
-_engine_lock = threading.Lock()
+"""Use the native macOS speech synthesizer through Qt's event loop."""
+from PySide6.QtCore import QLocale, QObject, Slot
+from PySide6.QtTextToSpeech import QTextToSpeech
 
 
-def speak(text):
-    """Pronounce text off the UI thread; silently no-op when unavailable."""
-    if not pyttsx3 or not text:
-        return
-    text = text.replace("\r\n", " ").replace("\n", " ").replace("\r", " ").strip()
-    if not text:
-        return
-    threading.Thread(target=_speak, args=(text,), daemon=True).start()
+class Speech(QObject):
+    def __init__(self, translator, parent=None):
+        super().__init__(parent)
+        self.translator = translator
+        self.engine = None
 
-
-def _speak(text):
-    with _engine_lock:
-        pythoncom = None
-        try:
-            import pythoncom
-            pythoncom.CoInitialize()
-            engine = pyttsx3.init()
-            engine.say(text)
-            engine.runAndWait()
-        except Exception:
-            pass
-        finally:
-            if pythoncom is not None:
-                try:
-                    pythoncom.CoUninitialize()
-                except Exception:
-                    pass
+    @Slot(str)
+    def speak(self, text):
+        text = " ".join(text.split())
+        if not text:
+            return
+        if self.engine is None:
+            self.engine = QTextToSpeech(self)
+        target = QLocale(self.translator.source_language)
+        engine = self.engine
+        engine.stop()
+        if engine.locale().language() != target.language():
+            locales = engine.availableLocales()
+            preferred = next(
+                (loc for loc in locales if loc.language() == target.language()), None
+            )
+            if preferred is None:
+                return
+            engine.setLocale(target if target in locales else preferred)
+        engine.say(text)

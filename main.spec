@@ -13,7 +13,7 @@ a = Analysis(
         + collect_data_files('simplemma')
         + collect_data_files("PySide6")
     ),
-    hiddenimports=['numpy.core.multiarray', 'pyttsx3.drivers', 'pyttsx3.drivers.sapi5'],
+    hiddenimports=['numpy.core.multiarray'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

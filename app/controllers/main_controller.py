@@ -14,6 +14,7 @@ from .source_controller import SourceController
 from .startup_controller import StartupController
 from .vocabulary_controller import VocabularyController
 from .vocabulary_presenter import VocabularyPresenter
+from ..core.speech import Speech
 
 
 class MainController(QObject):
@@ -71,13 +72,8 @@ class MainController(QObject):
         self.startup.start()
 
     def _connect_signals(self):
-        if sys.platform == "darwin":
-            from ..ui.macos_speech import MacSpeech
-
-            self._speech = MacSpeech(self.service.translator, self)
-            speak = self._speech.speak
-        else:
-            from ..core.speech import speak
+        self._speech = Speech(self.service.translator, self)
+        speak = self._speech.speak
 
         self.source.openDocumentRequested.connect(self.document.open_document)
         self.source.openDocumentPathRequested.connect(self.document.open_document_path)
